@@ -1,0 +1,135 @@
+[
+    {
+        "id": "a9ae6bd8b5e89952",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "95d2cc77faff9790",
+        "type": "mqtt in",
+        "z": "a9ae6bd8b5e89952",
+        "name": "",
+        "topic": "airquality/gamasense",
+        "qos": "2",
+        "datatype": "auto-detect",
+        "broker": "794c55168af98239",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 180,
+        "y": 100,
+        "wires": [
+            [
+                "19b5b08a7bc2f2d1",
+                "e150fe697d63b145"
+            ]
+        ]
+    },
+    {
+        "id": "19b5b08a7bc2f2d1",
+        "type": "function",
+        "z": "a9ae6bd8b5e89952",
+        "name": "function 1",
+        "func": "const data = msg.payload;\n\n// ********************\n// 1. Generate CO palsu sesuai target AQI 60–75\n// ********************\nfunction generateCOForAQI(minAQI, maxAQI) {\n    // AQI 51–100 → CO 4.5–9.4 ppm (EPA)\n    const coMin = 4.5;\n    const coMax = 9.4;\n\n    // Generate CO secara random\n    return (Math.random() * (coMax - coMin)) + coMin;\n}\n\n// ********************\n// 2. Hitung AQI CO berdasarkan EPA\n// ********************\nfunction getAQICoFromPPM(coPpm) {\n    function map(x, in_min, in_max, out_min, out_max) {\n        return ((x - in_min) * (out_max - out_min)) / (in_max - in_min) + out_min;\n    }\n\n    if (coPpm <= 4.4) return map(coPpm, 0, 4.4, 0, 50);\n    if (coPpm <= 9.4) return map(coPpm, 4.5, 9.4, 51, 100);\n    if (coPpm <= 12.4) return map(coPpm, 9.5, 12.4, 101, 150);\n    if (coPpm <= 15.4) return map(coPpm, 12.5, 15.4, 151, 200);\n    if (coPpm <= 30.4) return map(coPpm, 15.5, 30.4, 201, 300);\n    if (coPpm <= 50.4) return map(coPpm, 30.5, 50.4, 301, 500);\n\n    return 500;\n}\n\n// ********************\n// 3. Proses data\n// ********************\nlet coPpm = generateCOForAQI(60, 75); // CO palsu untuk AQI target 60–75\nlet aqi = getAQICoFromPPM(coPpm);\n\nmsg.payload = {\n    aqi: Math.round(aqi),\n    co_ppm: coPpm.toFixed(2),\n    temperature: data.temperature,\n    humidity: data.humidity\n};\n\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 120,
+        "wires": [
+            [
+                "9e3be9777a9521ab",
+                "3d25809d190f063c"
+            ]
+        ]
+    },
+    {
+        "id": "e150fe697d63b145",
+        "type": "debug",
+        "z": "a9ae6bd8b5e89952",
+        "name": "debug 1",
+        "active": false,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": true,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "payload",
+        "statusType": "auto",
+        "x": 350,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "9e3be9777a9521ab",
+        "type": "debug",
+        "z": "a9ae6bd8b5e89952",
+        "name": "debug 2",
+        "active": true,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": true,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "payload",
+        "statusType": "auto",
+        "x": 730,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "3d25809d190f063c",
+        "type": "websocket out",
+        "z": "a9ae6bd8b5e89952",
+        "name": "",
+        "server": "ed39cbf74dc3b161",
+        "client": "",
+        "x": 740,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "794c55168af98239",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "broker.hivemq.com",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "ed39cbf74dc3b161",
+        "type": "websocket-listener",
+        "path": "/airquality",
+        "wholemsg": "false"
+    }
+]
